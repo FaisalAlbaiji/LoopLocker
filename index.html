@@ -69,9 +69,7 @@
   .note { margin: 0; padding: 16px; border-radius: 16px; font-size: 15px; line-height: 1.4; text-align: center; }
   .circle { width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; background: var(--good-bg); border-radius: 999px; }
   .circle svg { width: 48px; height: 48px; }
-  .codebox { width: 100%; padding: 20px; background: var(--brand); border-radius: 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .codebox .lbl { font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #B9CEC6; }
-  .codebox .code { font-size: 56px; font-weight: 700; letter-spacing: 12px; padding-left: 12px; color: #fff; line-height: 1.15; }
+  .lockinfo { width: 100%; padding: 16px 18px; background: var(--soft); border-radius: 16px; font-size: 14px; line-height: 1.5; color: var(--muted); text-align: center; }
   .step { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--soft); border-radius: 16px; font-size: 15px; line-height: 1.4; }
   .num { width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--brand); color: #fff; font-size: 14px; font-weight: 700; }
   .photo { height: 170px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 20px; font-size: 16px; font-weight: 600; }
@@ -90,9 +88,6 @@
 <div id="phone"></div>
 <script>
 (function () {
-  // Set this to the number on the padlock of the expo cabinet model.
-  var DOOR_CODE = '4729';
-
   var ICONS = {
     drill: 'M8 12 H32 a6 6 0 0 1 0 12 H8 a4 4 0 0 1 -4 -4 v-4 a4 4 0 0 1 4 -4 z M38 15 H42 V21 H38 Z M42 18 H46 M14 24 L12 37 H22 L24 24 M10 37 H26 V43 H10 Z',
     ladder: 'M16 4 L12 44 M32 4 L36 44 M15.2 12 H32.8 M14.4 20 H33.6 M13.6 28 H34.4 M12.8 36 H35.2',
@@ -104,6 +99,7 @@
     check: 'M12 25 L21 34 L37 15',
     camera: 'M8 16 H16 L19 11 H29 L32 16 H40 V38 H8 Z M30 27 a6 6 0 1 1 -12 0 a6 6 0 1 1 12 0',
     grid: 'M8 8 H20 V20 H8 Z M28 8 H40 V20 H28 Z M8 28 H20 V40 H8 Z M28 28 H40 V40 H28 Z',
+    laser: 'M6 16 H30 a2 2 0 0 1 2 2 v10 a2 2 0 0 1 -2 2 H6 a2 2 0 0 1 -2 -2 v-10 a2 2 0 0 1 2 -2 z M10 21 H20 V25 H10 Z M35 23 h3 M41 23 h5 M18 30 L13 43 M18 30 L23 43',
     box: 'M6 16 L24 6 L42 16 V34 L24 44 L6 34 Z M6 16 L24 26 L42 16 M24 26 V44'
   };
   function icon(name, width, color) {
@@ -113,9 +109,10 @@
   var ITEMS = [
     { id: 'drill', name: 'Drill & toolkit', door: 1, fee: 'Free', dep: 100 },
     { id: 'ladder', name: 'Ladder', door: 2, fee: 'Free', dep: 50 },
-    { id: 'steam', name: 'Steam cleaner', door: 3, fee: 'SAR 20 per 24 h', dep: 150 },
-    { id: 'gather', name: 'Gathering kit', door: 4, fee: 'Free', dep: 100 },
-    { id: 'carpet', name: 'Carpet washer', door: 5, fee: 'SAR 20 per 24 h', dep: 200 }
+    { id: 'steam', name: 'Steam cleaner', door: 3, fee: 'SAR 20 per borrow', dep: 150 },
+    { id: 'gather', name: 'Gathering kit', desc: 'Table and 6 chairs', door: 4, fee: 'Free', dep: 100 },
+    { id: 'carpet', name: 'Carpet washer', door: 5, fee: 'SAR 20 per borrow', dep: 200 },
+    { id: 'laser', name: 'Laser level', door: 6, fee: 'Free', dep: 100 }
   ];
 
   var S = { screen: 'login', mine: [], queued: false, steamBack: false, photo: false, sel: null, act: null, lastName: '', lastDep: 0 };
@@ -200,19 +197,21 @@
         '<button class="back" data-go="items">‹ Items</button>' +
         '<div class="hero">' + icon(it.id, 2, 'var(--muted)') + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:4px"><h1 style="font-size:26px">' + esc(it.name) + '</h1>' +
+        (it.desc ? '<span class="lead" style="font-size:15px">' + esc(it.desc) + '</span>' : '') +
         '<span class="status" style="font-size:15px;color:' + statusColor(it) + '">' + statusText(it) + '</span></div>' +
         '<div class="facts"><div><span>Fee</span><span>' + it.fee + '</span></div>' +
         '<div><span>Refundable deposit</span><span>SAR ' + it.dep + '</span></div>' +
-        '<div><span>Borrow time</span><span>Up to 24 hours</span></div></div>' +
+        '<div><span>Borrow time</span><span>Up to 24 hours</span></div>' +
+        '<div><span>Servicing</span><span>Every two weeks</span></div></div>' +
         '<div class="spacer"></div>' + action + '</main>';
     },
     unlock: function () {
       var it = find(S.act);
       return '<main class="screen center">' +
         '<div class="circle">' + icon('lock', 3, 'var(--brand)') + '</div>' +
-        '<h1>Door ' + it.door + ' is unlocked</h1>' +
+        '<h1>Door ' + it.door + ' is open</h1>' +
         '<p class="lead">Take the ' + esc(it.name.toLowerCase()) + ' and close the door.</p>' +
-        '<div class="codebox"><span class="lbl">Door code</span><span class="code">' + DOOR_CODE + '</span></div>' +
+        '<p class="lockinfo">The cabinet unlocked door ' + it.door + ' for you. It locks again automatically when you close it.</p>' +
         '<p class="lead" style="font-size:14px">A SAR ' + it.dep + ' deposit is on hold. You get it back when you return the item within 24 hours.</p>' +
         '<div class="spacer"></div><button class="btn" data-go="items">Done</button></main>';
     },
@@ -227,7 +226,7 @@
       return '<main class="screen" style="padding-bottom:calc(env(safe-area-inset-bottom) + 24px)">' +
         '<button class="back" data-go="borrowed">‹ Borrowed</button>' +
         '<div style="display:flex;flex-direction:column;gap:4px"><h1>Return item</h1><p class="lead">' + esc(it.name) + '</p></div>' +
-        '<div class="step"><span class="num">1</span><span>Put it back in <b>door ' + it.door + '</b> (code ' + DOOR_CODE + ')</span></div>' +
+        '<div class="step"><span class="num">1</span><span>Door ' + it.door + ' opens when you start the return. Put the item back and close the door.</span></div>' +
         '<div class="step"><span class="num">2</span><span>Take a photo of it in its slot</span></div>' +
         photo + '<div class="spacer"></div>' + finish + '</main>';
     },
